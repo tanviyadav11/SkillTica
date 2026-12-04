@@ -21,7 +21,7 @@ const HR_LINKS = [
 
 const Sidebar = () => {
   const navigate = useNavigate();
-  const { currentUser, currentRole } = useApp();
+  const { currentUser, currentRole, logout } = useApp();
   const links = currentRole === 'employee' ? EMPLOYEE_LINKS : HR_LINKS;
 
   return (
@@ -38,7 +38,7 @@ const Sidebar = () => {
       {/* Nav */}
       <nav className="sidebar-nav">
         <div className="nav-section-label">{currentRole === 'employee' ? 'Self Service' : 'Command Center'}</div>
-        {links.map(({ to, icon: Icon, label }) => (
+        {links.map(({ to, icon: Icon, label }) => ( // eslint-disable-line no-unused-vars
           <NavLink key={to} to={to} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
             <Icon size={18} />
             <span>{label}</span>
@@ -55,7 +55,7 @@ const Sidebar = () => {
             <div className="sidebar-user-role capitalize">{currentRole === 'hr' ? 'HR Admin' : currentUser?.currentRole || 'Employee'}</div>
           </div>
         </div>
-        <button className="btn btn-secondary signout-btn" onClick={() => navigate('/login')}>
+        <button className="btn btn-secondary signout-btn" onClick={() => { logout(); navigate('/login', { replace: true }); }}>
           <LogOut size={15} /> Sign out
         </button>
       </div>

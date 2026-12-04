@@ -11,19 +11,17 @@ const CareerHub = () => {
     const [simRole, setSimRole] = useState(emp?.desiredRole || 'Full Stack Developer');
     const [simSkill, setSimSkill] = useState('');
 
-    if (!emp) return null;
-
     // Mock DNA Profile
     const dnaTraits = [
         { trait: 'Technical Execution', score: 85 },
-        { trait: 'Problem Solving', score: emp.behavioralScore || 70 },
-        { trait: 'Leadership', score: emp.teamCollaboration || 60 },
+        { trait: 'Problem Solving', score: emp?.behavioralScore ?? 0 },
+        { trait: 'Leadership', score: emp?.teamCollaboration ?? 0 },
         { trait: 'Adaptability', score: 90 }
     ];
 
     // Logic for Simulation
     const roleReqs = ROLES_DB[simRole]?.requiredSkills || [];
-    const empSkills = Array.isArray(emp.skills) ? emp.skills : [];
+    const empSkills = Array.isArray(emp?.skills) ? emp.skills : [];
     const currentMatched = roleReqs.filter(s => empSkills.includes(s)).length;
     const simMatched = roleReqs.filter(s => empSkills.includes(s) || s === simSkill).length;
     const currentFit = roleReqs.length ? Math.round((currentMatched / roleReqs.length) * 100) : 0;
@@ -35,6 +33,8 @@ const CareerHub = () => {
         { id: 2, text: `Lead a cross-functional meeting`, done: false },
         { id: 3, text: `Update Profile Certifications`, done: true }
     ]);
+
+    if (!emp) return null;
 
     const toggleGoal = (id) => {
         setGoals(goals.map(g => g.id === id ? { ...g, done: !g.done } : g));

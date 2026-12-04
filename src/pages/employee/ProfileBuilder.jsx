@@ -152,11 +152,54 @@ const BehavioralForm = ({ emp, onChange }) => {
   );
 };
 
-const EmptyForm = ({ emp, onChange, sectionName }) => (
-  <div className="p-4 text-secondary text-sm">Form logic for {sectionName} goes here in a full build. Type something to save and pass completion check:
-    <input className="form-control mt-2" onChange={e => onChange({ test: e.target.value })} />
-  </div>
-);
+const CertificationsForm = ({ emp, onChange }) => {
+  const [draft, setDraft] = useState({ name: '', issuer: '', year: '' });
+  const items = Array.isArray(emp.certs) ? emp.certs : [];
+  const add = () => {
+    if (!draft.name.trim()) return;
+    onChange([...items, { ...draft, name: draft.name.trim() }]);
+    setDraft({ name: '', issuer: '', year: '' });
+  };
+  return <div className="flex flex-col gap-3">
+    {items.map((item, index) => <div key={`${item.name}-${index}`} className="flex items-center justify-between p-3 rounded-lg" style={{ background: 'var(--bg-tertiary)' }}>
+      <span className="text-sm">{item.name}{item.issuer ? ` · ${item.issuer}` : ''}{item.year ? ` (${item.year})` : ''}</span>
+      <button type="button" className="btn btn-secondary" onClick={() => onChange(items.filter((_, i) => i !== index))}>Remove</button>
+    </div>)}
+    <input className="form-control" placeholder="Certification name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+    <input className="form-control" placeholder="Issuing organization" value={draft.issuer} onChange={e => setDraft({ ...draft, issuer: e.target.value })} />
+    <input className="form-control" placeholder="Year" value={draft.year} onChange={e => setDraft({ ...draft, year: e.target.value })} />
+    <button type="button" className="btn btn-secondary" onClick={add} disabled={!draft.name.trim()}>Add Certification</button>
+  </div>;
+};
+
+const ProjectsForm = ({ emp, onChange }) => {
+  const [draft, setDraft] = useState({ name: '', description: '', technologies: '' });
+  const items = Array.isArray(emp.projects) ? emp.projects : [];
+  const add = () => {
+    if (!draft.name.trim()) return;
+    onChange([...items, { ...draft, name: draft.name.trim(), technologies: draft.technologies.split(',').map(value => value.trim()).filter(Boolean) }]);
+    setDraft({ name: '', description: '', technologies: '' });
+  };
+  return <div className="flex flex-col gap-3">
+    {items.map((item, index) => <div key={`${item.name}-${index}`} className="flex items-center justify-between p-3 rounded-lg" style={{ background: 'var(--bg-tertiary)' }}>
+      <span className="text-sm">{item.name}</span>
+      <button type="button" className="btn btn-secondary" onClick={() => onChange(items.filter((_, i) => i !== index))}>Remove</button>
+    </div>)}
+    <input className="form-control" placeholder="Project name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+    <textarea className="form-control" rows="3" placeholder="Project description" value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} />
+    <input className="form-control" placeholder="Technologies (comma separated)" value={draft.technologies} onChange={e => setDraft({ ...draft, technologies: e.target.value })} />
+    <button type="button" className="btn btn-secondary" onClick={add} disabled={!draft.name.trim()}>Add Project</button>
+  </div>;
+};
+
+const CareerForm = ({ emp, onChange }) => {
+  const career = emp.career || {};
+  return <div className="flex flex-col gap-4">
+    <div className="form-group"><label className="form-label">Desired Role</label><input className="form-control" value={career.desiredRole || ''} onChange={e => onChange({ ...career, desiredRole: e.target.value })} placeholder="e.g. Data Scientist" /></div>
+    <div className="form-group"><label className="form-label">Target Department</label><input className="form-control" value={career.targetDepartment || ''} onChange={e => onChange({ ...career, targetDepartment: e.target.value })} placeholder="e.g. Data & Analytics" /></div>
+    <div className="form-group"><label className="form-label">Career Goals</label><textarea className="form-control" rows="4" value={career.goals || ''} onChange={e => onChange({ ...career, goals: e.target.value })} placeholder="Describe your short- and long-term career goals" /></div>
+  </div>;
+};
 
 // ─── BUILDER ───
 const ProfileBuilder = () => {
@@ -164,17 +207,37 @@ const ProfileBuilder = () => {
   const [active, setActive] = useState('personal');
   const [pending, setPending] = useState({});
   const [saved, setSaved] = useState({});
+  const [saveError, setSaveError] = useState('');
 
   if (!currentUser) return null;
 
   const handleSave = async () => {
-    await updateProfileSection(active, pending);
-    setSaved({ ...saved, [active]: true });
-    setTimeout(() => setSaved(s => ({ ...s, [active]: false })), 2000);
+    setSaveError('');
+    const existing = currentUser[active];
+    const pendingSection = pending[active];
+    const sectionData = pendingSection === undefined ? (existing ?? {}) : Array.isArray(pendingSection)
+      ? pendingSection
+      : { ...(existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {}), ...pendingSection };
+    try {
+      const success = await updateProfileSection(active, sectionData);
+      if (!success) throw new Error('The profile section was not saved. Please try again.');
+      setPending(prev => ({ ...prev, [active]: undefined }));
+      setSaved(prev => ({ ...prev, [active]: true }));
+      setTimeout(() => setSaved(prev => ({ ...prev, [active]: false })), 2000);
+    } catch (error) { setSaveError(error.message || 'Unable to save this section.'); }
   };
 
-  const FORMS = { personal: PersonalForm, education: EducationForm, skills: SkillsForm, experience: ExperienceForm, behavioral: BehavioralForm };
-  const ActiveForm = FORMS[active] || EmptyForm;
+  const handleSectionChange = (data) => {
+    setPending(prev => {
+      const existing = currentUser[active];
+      if (Array.isArray(data)) return { ...prev, [active]: data };
+      const base = prev[active] || (existing && typeof existing === 'object' && !Array.isArray(existing) ? existing : {});
+      return { ...prev, [active]: { ...base, ...data } };
+    });
+  };
+
+  const FORMS = { personal: PersonalForm, education: EducationForm, skills: SkillsForm, experience: ExperienceForm, certs: CertificationsForm, projects: ProjectsForm, behavioral: BehavioralForm, career: CareerForm };
+  const ActiveForm = FORMS[active] || CareerForm;
 
   return (
     <div className="animate-fade-in page-wrapper">
@@ -195,7 +258,8 @@ const ProfileBuilder = () => {
       <div className="profile-builder-layout">
         <aside className="profile-section-list">
           {SECTIONS.map(s => {
-            const isDone = currentUser[s.id] && currentUser[s.id] !== 'null' && currentUser[s.id] !== '[]' && currentUser[s.id] !== '{}';
+            const value = currentUser[s.id];
+            const isDone = Array.isArray(value) ? value.length > 0 : (value && typeof value === 'object' ? Object.values(value).some(Boolean) : Boolean(value));
             const isActive = active === s.id;
             return (
               <button key={s.id} className={`section-nav-item${isActive ? ' active' : ''}`} onClick={() => setActive(s.id)}>
@@ -213,7 +277,8 @@ const ProfileBuilder = () => {
           <h2 className="font-bold text-lg mb-5">
             {SECTIONS.find(s => s.id === active)?.icon} {SECTIONS.find(s => s.id === active)?.label}
           </h2>
-          <ActiveForm emp={currentUser} onChange={data => setPending(data)} sectionName={active} />
+          <ActiveForm emp={currentUser} onChange={handleSectionChange} sectionName={active} />
+          {saveError && <p className="text-sm text-danger mt-3" role="alert">{saveError}</p>}
           
           <div className="flex justify-end mt-6">
             <button className="btn btn-primary" onClick={handleSave}>

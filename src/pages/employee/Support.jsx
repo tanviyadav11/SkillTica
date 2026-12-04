@@ -1,21 +1,18 @@
 import { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { AlertTriangle, ShieldCheck, Send, MessageSquare, Plus, CheckCircle, Clock } from 'lucide-react';
-
-const MOCK_TICKETS = [
-    { id: 'T-1029', title: 'Login issue with mobile app', status: 'Resolved', urgency: 'Normal', timestamp: '2 days ago' },
-    { id: 'T-1035', title: 'Need access to Figma Pro', status: 'In Progress', urgency: 'Normal', timestamp: 'Yesterday' }
-];
+import { AlertTriangle, ShieldCheck, Send, MessageSquare, Plus, Trash2 } from 'lucide-react';
 
 const AI_RESPONSES = [
-    "I am so sorry you experienced that. Please know that your safety is our top priority. I'm escalating this confidentially to our Lead HR Partner.",
-    "I can help with that! It looks like a minor system bug. I've logged the ticket and our IT team will patch it within 2 hours.",
+    "I’m sorry you are dealing with this. You can submit a confidential report here for HR review.",
+    "I can help you record this technical issue and send it to the support team for review.",
     "Thank you for reaching out. Let me ask a few quick questions to categorize this properly."
 ];
 
 const SupportPage = () => {
-    const { currentUser } = useApp();
-    const [tickets, setTickets] = useState(MOCK_TICKETS);
+    const { apiFetch } = useApp();
+    const [tickets, setTickets] = useState([]);
+    const [ticketError, setTicketError] = useState('');
+    const [isLoadingTickets, setIsLoadingTickets] = useState(true);
     const [activeTicket, setActiveTicket] = useState(null);
 
     // Create New Ticket State
@@ -25,7 +22,7 @@ const SupportPage = () => {
     const [issueText, setIssueText] = useState('');
 
     // Chat State
-    const [chatMessages, setChatMessages] = useState([{ sender: 'ai', text: "Hi there. I'm your AI Support Assistant. How can I help you today? You can report technical issues, or confidentially discuss workplace concerns." }]);
+    const [chatMessages, setChatMessages] = useState([{ sender: 'ai', text: "Hi there. I'm your Guided Support Assistant. How can I help you today? You can report technical issues, or confidentially discuss workplace concerns." }]);
     const [chatInput, setChatInput] = useState('');
     const [stagedTicketContext, setStagedTicketContext] = useState(null);
     const chatEndRef = useRef(null);
@@ -33,6 +30,23 @@ const SupportPage = () => {
     useEffect(() => {
         chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [chatMessages]);
+
+    useEffect(() => {
+        let active = true;
+        apiFetch('/support/tickets').then(data => { if (active) setTickets(data.tickets || []); })
+            .catch(error => { if (active) setTicketError(error.message); })
+            .finally(() => { if (active) setIsLoadingTickets(false); });
+        return () => { active = false; };
+    }, [apiFetch]);
+
+    const persistTicket = async (title, description, ticketUrgency, anonymous = false) => {
+        const data = await apiFetch('/support/tickets', {
+            method: 'POST',
+            body: JSON.stringify({ title, description, urgency: ticketUrgency, anonymous })
+        });
+        setTickets(prev => [data.ticket, ...prev]);
+        return data.ticket;
+    };
 
     const handleSendChat = (e) => {
         e.preventDefault();
@@ -44,21 +58,14 @@ const SupportPage = () => {
         setChatInput('');
 
         // AI Logic
-        setTimeout(() => {
+        setTimeout(async () => {
             let aiText = "";
-            let shouldRaiseTicket = false;
+            try {
 
             // Handle confirmation if we were waiting for one
             if (stagedTicketContext && (input.toLowerCase() === 'yes' || input.toLowerCase().includes('yeah') || input.toLowerCase().includes('sure'))) {
-                const newTicket = {
-                    id: `T-${Math.floor(1000 + Math.random() * 9000)}`,
-                    title: stagedTicketContext.substring(0, 30) + '...',
-                    status: 'Open',
-                    urgency: urgency,
-                    timestamp: 'Just now'
-                };
-                setTickets(prev => [newTicket, ...prev]);
-                aiText = `I've successfully raised formal ticket ${newTicket.id} for human review. Our team will look into your concern regarding: "${stagedTicketContext.substring(0, 50)}..."`;
+                const newTicket = await persistTicket(stagedTicketContext.substring(0, 160), stagedTicketContext, urgency, urgency === 'Confidential' && isAnonymous);
+                aiText = `I've successfully raised formal ticket ${newTicket.id} for human review. Our team will look into your concern.`;
                 setStagedTicketContext(null); // Clear context
             } else {
                 // Determine response based on input
@@ -69,37 +76,45 @@ const SupportPage = () => {
                     aiText += " Should I open a formal, confidential ticket for you?";
                 } else if (input.toLowerCase().includes('bug') || input.toLowerCase().includes('access')) {
                     aiText = AI_RESPONSES[1];
-                    const newTicket = {
-                        id: `T-${Math.floor(1000 + Math.random() * 9000)}`,
-                        title: input.substring(0, 30) + '...',
-                        status: 'Open',
-                        urgency: 'Normal',
-                        timestamp: 'Just now'
-                    };
-                    setTickets(prev => [newTicket, ...prev]);
+                    const newTicket = await persistTicket(input.substring(0, 160), input, 'Normal');
+                    aiText += ` Ticket ${newTicket.id} has been created.`;
                 } else {
                     aiText = "Thank you for explaining. I've noted this down. Would you like me to open a formal ticket for human review?";
                     setStagedTicketContext(input);
                 }
             }
             
+            } catch (error) {
+                setTicketError(error.message || 'Unable to create your ticket.');
+                aiText = 'I could not submit the ticket. Please use the request form or try again.';
+            }
             setChatMessages(prev => [...prev, { sender: 'ai', text: aiText }]);
         }, 800);
     };
 
-    const handleCreateTicket = () => {
+    const handleDeleteTicket = async (event, ticket) => {
+        event.stopPropagation();
+        try {
+            await apiFetch(`/support/tickets/${encodeURIComponent(ticket.id)}`, { method: 'DELETE' });
+            setTickets(prev => prev.filter(item => item.id !== ticket.id));
+            if (activeTicket?.id === ticket.id) setActiveTicket(null);
+        } catch (error) {
+            setTicketError(error.message || 'Unable to delete this ticket.');
+        }
+    };
+
+    const handleCreateTicket = async () => {
         if (!issueText.trim()) return;
-        const newTicket = {
-            id: `T-${Math.floor(1000 + Math.random() * 9000)}`,
-            title: issueText.substring(0, 30) + '...',
-            status: 'Open',
-            urgency: urgency,
-            timestamp: 'Just now'
-        };
-        setTickets([newTicket, ...tickets]);
-        setIsCreating(false);
-        setIssueText('');
-        setChatMessages([{ sender: 'ai', text: `I've successfully created your ticket (${newTicket.id}). You will be updated here.` }]);
+        setTicketError('');
+        try {
+            const newTicket = await persistTicket(issueText.trim().substring(0, 160), issueText.trim(), urgency, isAnonymous);
+            setIsCreating(false);
+            setIssueText('');
+            setActiveTicket(newTicket);
+            setChatMessages([{ sender: 'ai', text: `Your support ticket (${newTicket.id}) has been created and saved.` }]);
+        } catch (error) {
+            setTicketError(error.message || 'Unable to create your ticket.');
+        }
     };
 
     return (
@@ -108,7 +123,7 @@ const SupportPage = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                         <h1 className="page-title flex items-center gap-2"><ShieldCheck style={{ color: 'var(--accent-primary)' }} /> Employee Support & Safety System</h1>
-                        <p className="page-subtitle">Instant AI assistance, ticket tracking, and secure, confidential reporting.</p>
+                        <p className="page-subtitle">Guided support, saved ticket tracking, and confidential reporting.</p>
                     </div>
                     <button className="btn btn-danger flex items-center gap-2" onClick={() => { setIsCreating(true); setUrgency('Confidential'); }}>
                         <AlertTriangle size={18} /> Emergency / Confidential Report
@@ -125,7 +140,10 @@ const SupportPage = () => {
                             <Plus size={16} /> New
                         </button>
                     </div>
+                    {ticketError && <p className="text-xs text-danger p-3" role="alert">{ticketError}</p>}
                     <div style={{ overflowY: 'auto', flex: 1, padding: '0.5rem' }}>
+                        {isLoadingTickets && <p className="text-xs text-secondary p-3">Loading tickets…</p>}
+                        {!isLoadingTickets && tickets.length === 0 && <p className="text-xs text-secondary p-3">No support tickets yet.</p>}
                         {tickets.map(t => (
                             <div key={t.id} onClick={() => { setActiveTicket(t); setIsCreating(false); }}
                                 style={{
@@ -141,10 +159,11 @@ const SupportPage = () => {
                                 </div>
                                 <div className="text-sm truncate mb-1" style={{ color: 'var(--text-primary)' }}>{t.title}</div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-                                    <span>{t.timestamp}</span>
+                                    <span>{t.timestamp ? new Date(t.timestamp).toLocaleString() : ''}</span>
                                     <span style={{ color: t.urgency === 'Confidential' ? 'var(--danger)' : t.urgency === 'High' ? 'var(--warning)' : 'var(--text-secondary)' }}>
                                         {t.urgency}
                                     </span>
+                                    {t.status === 'Open' && <button type="button" aria-label={`Delete ticket ${t.id}`} className="btn btn-secondary" style={{ padding: '0.15rem 0.35rem' }} onClick={event => handleDeleteTicket(event, t)}><Trash2 size={13} /></button>}
                                 </div>
                             </div>
                         ))}
@@ -161,7 +180,7 @@ const SupportPage = () => {
                             {urgency === 'Confidential' && (
                                 <div className="p-4 mb-4 rounded-lg" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--danger)' }}>
                                     <h4 className="font-bold flex items-center gap-2 mb-1"><ShieldCheck size={16} /> Confidential Reporting Enabled</h4>
-                                    <p className="text-sm">Your report will be handled securely and confidentially. Only specialized HR personnel will have access.</p>
+                                    <p className="text-sm">Your report will be stored as confidential. Your identity is hidden from ticket list responses when anonymous reporting is selected.</p>
                                 </div>
                             )}
 
@@ -173,7 +192,7 @@ const SupportPage = () => {
                             <div className="grid grid-cols-2 gap-4 mb-6">
                                 <div className="form-group">
                                     <label className="form-label">Urgency Level</label>
-                                    <select className="form-control" value={urgency} onChange={e => setUrgency(e.target.value)}>
+                                    <select className="form-control" value={urgency} onChange={e => { setUrgency(e.target.value); if (e.target.value !== 'Confidential') setIsAnonymous(false); }}>
                                         <option value="Normal">Normal (Technical, Minor Requests)</option>
                                         <option value="High">High Priority (Blocking work)</option>
                                         <option value="Confidential">Confidential / Sensitive</option>
@@ -200,7 +219,7 @@ const SupportPage = () => {
                             <div style={{ flex: 1, padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                 <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
                                     <div className="text-xs text-secondary bg-gray-800 rounded-full px-3 py-1 inline-block" style={{ background: 'var(--bg-tertiary)' }}>
-                                        AI First-Responder Active. Conversations are secure.
+                                        Guided Support Assistant · Ticket submission is connected to the database.
                                     </div>
                                 </div>
                                 {chatMessages.map((msg, idx) => (

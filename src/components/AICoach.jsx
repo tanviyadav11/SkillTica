@@ -3,7 +3,7 @@ import { Target, X, MessageCircle, Send, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 const AICoach = () => {
-    const { currentUser } = useApp();
+    const { currentUser, apiFetch } = useApp();
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState([
         { sender: 'ai', text: "Hey! I'm your AI Career Coach. Ready to figure out your next big move, or want to discuss a skill you're trying to learn?" }
@@ -26,19 +26,14 @@ const AICoach = () => {
         setIsTyping(true);
 
         try {
-            const res = await fetch('http://localhost:3001/api/profile/coach', {
+            const data = await apiFetch('/profile/coach', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    message: text,
-                    profile: currentUser
-                })
+                body: JSON.stringify({ message: text, profile: currentUser })
             });
-            const data = await res.json();
             setMessages(p => [...p, { sender: 'ai', text: data.response || "I'm sorry, I'm having trouble thinking right now. Could you try again?" }]);
         } catch (err) {
             console.error('Coach Error:', err);
-            setMessages(p => [...p, { sender: 'ai', text: "I'm having trouble connecting to my brain! Please check your network." }]);
+            setMessages(p => [...p, { sender: 'ai', text: err.message || "The AI Coach is temporarily unavailable. Please try again later." }]);
         } finally {
             setIsTyping(false);
         }

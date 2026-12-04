@@ -1,50 +1,22 @@
-import admin from '../config/firebase.js';
+import admin, { firebaseApp } from '../config/firebase.js';
 
-/**
- * Send a push notification using Firebase Admin SDK
- * @param {string} userId - Target user ID (assumes tokens are stored/managed)
- * @param {string} title - Notification title
- * @param {string} body - Notification body
- * @param {string} token - Optional FCM token (if provided directly)
- */
 export const sendPushNotification = async (title, body, token) => {
-  if (!token) {
-    console.warn('No FCM token provided for notification.');
-    return;
-  }
-
-  const message = {
-    notification: {
-      title,
-      body
-    },
-    token
-  };
-
-  try {
-    const response = await admin.messaging().send(message);
-    console.log('Successfully sent message:', response);
-    return response;
-  } catch (error) {
-    console.error('Error sending message:', error);
-    throw error;
-  }
+  if (!token) return { skipped: true, reason: 'No registered device token was supplied.' };
+  if (!firebaseApp) throw new Error('Firebase Admin is not configured. Add server/config/serviceAccount.json to enable push notifications.');
+  return admin.messaging().send({ notification: { title, body }, token });
 };
 
-// Endpoint: POST /api/notify
 export const notifyUser = async (req, res) => {
-  const { userId, message, token } = req.body;
-
-  if (!message) {
-    return res.status(400).json({ error: 'Message is required' });
+  const { message, token } = req.body || {};
+  if (!message || typeof message !== 'string' || !message.trim()) {
+    return res.status(400).json({ error: 'Message is required.' });
   }
-
+  if (!token) return res.status(503).json({ error: 'Push notifications are not configured for this account.' });
   try {
-    // Note: In a real app, you'd fetch the FCM token for the userId from the DB
-    // For this example, we expect the token in the request or a simulated send
-    const response = await sendPushNotification('New Alert', message, token || 'simulated-token');
-    res.json({ success: true, response });
+    const response = await sendPushNotification('New Alert', message.trim(), token);
+    return res.json({ success: true, response });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to send notification', details: error.message });
+    console.error('Notification delivery failed:', error.message);
+    return res.status(503).json({ error: 'Push notification delivery is unavailable.', details: error.message });
   }
 };

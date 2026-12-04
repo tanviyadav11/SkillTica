@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { StatCard, ProgressBar, ScoreBadge, RiskBadge, RingProgress, BarChart } from '../../components/ui';
@@ -40,7 +39,7 @@ const HrDashboard = () => {
 
       {/* KPIs */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <StatCard icon={Users} label="Total Employees" value={totalEmp} trend="+3 this month" onClick={() => navigate('/hr/directory')} />
+        <StatCard icon={Users} label="Total Employees" value={totalEmp}  onClick={() => navigate('/hr/directory')} />
         <StatCard icon={TrendingUp} label="Avg Profile Completion" value={`${avgCompletion}%`} sub="across all employees" accent="var(--accent-primary)" />
         <StatCard icon={Star} label="High Potential" value={highPotential} sub="ready for growth" accent="var(--success)" onClick={() => navigate('/hr/directory')} />
         <StatCard icon={AlertTriangle} label="Burnout / Risk" value={burnout} sub="need attention" accent="var(--danger)" onClick={() => navigate('/hr/alerts')} />
@@ -103,7 +102,7 @@ const HrDashboard = () => {
             </thead>
             <tbody>
               {employees.slice(0, 6).map(e => {
-                const topFit = Math.max(...Object.values(e.roleFitScores || { x: 0 }));
+                const topFit = Math.max(0, ...Object.values(e.roleFitScores || {}));
                 return (
                   <tr key={e.id} className="emp-table-row" onClick={() => navigate(`/hr/employee/${e.id}`)}>
                     <td>
@@ -117,7 +116,7 @@ const HrDashboard = () => {
                     </td>
                     <td className="text-sm text-secondary">{e.department}</td>
                     <td><ProgressBar pct={e.profileCompletion} height={5} showPct={true} /></td>
-                    <td><ScoreBadge score={topFit} /></td>
+                    <td>{Object.keys(e.roleFitScores || {}).length ? <ScoreBadge score={topFit} /> : '—'}</td>
                     <td><RiskBadge level={e.riskLevel} /></td>
                     <td>{e.promotionReady ? <span className="badge badge-success">✓ Promo Ready</span> : <span className="badge">Active</span>}</td>
                   </tr>

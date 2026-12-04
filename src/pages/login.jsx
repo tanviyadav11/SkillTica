@@ -17,8 +17,6 @@ const Login = () => {
     e.preventDefault();
     setError('');
 
-    // Hardcoded HR logic for hackathon demo speed: "admin@peopleiq.io", "admin123"
-
     let res;
     if (isLogin) {
       res = await login(email, password);
@@ -29,8 +27,8 @@ const Login = () => {
     if (res.error) {
       setError(res.error);
     } else {
-      // route based on email
-      if (email === 'admin@peopleiq.io') {
+      // Route using the role returned by the authenticated API.
+      if (res.role === 'hr') {
         navigate('/hr/dashboard');
       } else {
         navigate('/employee/dashboard');
@@ -71,7 +69,7 @@ const Login = () => {
           <div className="form-group mb-6">
             <label className="form-label">Password</label>
             <div style={{ position: 'relative' }}>
-              <input required className="form-control" type={showPassword ? "text" : "password"} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} style={{ paddingRight: '2.5rem', width: '100%' }} />
+              <input required className="form-control" type={showPassword ? "text" : "password"} minLength={!isLogin ? 8 : undefined} maxLength={128} placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} style={{ paddingRight: '2.5rem', width: '100%' }} />
               <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -91,9 +89,9 @@ const Login = () => {
           )}
         </div>
 
-        <div className="mt-8 pt-6 border-t border-white/10 text-xs text-tertiary text-center">
+        {import.meta.env.DEV && <div className="mt-8 pt-6 border-t border-white/10 text-xs text-tertiary text-center">
           HR Admin Demo Login:<br /><span className="font-mono text-secondary">admin@peopleiq.io / admin123</span>
-        </div>
+        </div>}
       </div>
     </div>
   );

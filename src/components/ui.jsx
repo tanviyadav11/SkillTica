@@ -1,4 +1,5 @@
 // Reusable stat/KPI card
+// eslint-disable-next-line no-unused-vars
 export const StatCard = ({ icon: Icon, label, value, sub, accent, trend, onClick }) => (
   <div className="stat-card" onClick={onClick} style={{ cursor: onClick ? 'pointer' : 'default', borderLeft: accent ? `3px solid ${accent}` : undefined }}>
     <div className="stat-card-top">
@@ -125,7 +126,7 @@ export const RiskBadge = ({ level }) => {
   const map = { low: { color: 'var(--success)', bg: 'rgba(16,185,129,0.1)', label: 'Low Risk' },
     medium: { color: 'var(--warning)', bg: 'rgba(245,158,11,0.1)', label: 'Medium Risk' },
     high: { color: 'var(--danger)', bg: 'rgba(239,68,68,0.1)', label: 'High Risk' } };
-  const s = map[level] || map.low;
+  const s = map[level] || { color: 'var(--text-tertiary)', bg: 'var(--bg-tertiary)', label: 'Not assessed' };
   return <span className="badge" style={{ background: s.bg, color: s.color, border: `1px solid ${s.color}40` }}>{s.label}</span>;
 };
 

@@ -47,7 +47,7 @@ const EmployeeProfileView = () => {
           <div className="flex gap-5 items-center">
             <RingProgress pct={emp.profileCompletion} size={100} stroke={9} color={emp.profileCompletion >= 80 ? 'var(--success)' : 'var(--accent-primary)'} label="Profile" />
             <RingProgress pct={fitScore} size={100} stroke={9} color={fitScore >= 80 ? 'var(--success)' : 'var(--warning)'} label="Role Fit" />
-            <RingProgress pct={emp.behavioralScore} size={100} stroke={9} color="var(--accent-secondary)" label="Behavioral" />
+            <RingProgress pct={emp.behavioralScore ?? 0} size={100} stroke={9} color="var(--accent-secondary)" label={emp.behavioralScore == null ? 'Behavioral · Not assessed' : 'Behavioral'} />
           </div>
         </div>
       </div>

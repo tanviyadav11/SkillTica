@@ -19,7 +19,6 @@ const Comparison = () => {
   ];
 
   const topRole = 'Full Stack Developer';
-  const fitScores = empObjects.map(e => ({ name: e.name, value: computeRoleFit(e, topRole), color: e.avatar }));
 
   return (
     <div className="animate-fade-in page-wrapper">

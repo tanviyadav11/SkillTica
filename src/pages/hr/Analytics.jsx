@@ -27,16 +27,17 @@ const Analytics = () => {
   const topSkills = Object.entries(allSkills).sort((a, b) => b[1] - a[1]).slice(0, 8)
     .map(([s, v]) => ({ label: s, value: v, color: '#6366f1' }));
 
+  const assessedBehavioral = employees.filter(e => Number.isFinite(e.behavioralScore));
   const behavioralDist = [
-    { label: '90–100', value: employees.filter(e => e.behavioralScore >= 90).length, color: '#10b981' },
-    { label: '75–89', value: employees.filter(e => e.behavioralScore >= 75 && e.behavioralScore < 90).length, color: '#6366f1' },
-    { label: '60–74', value: employees.filter(e => e.behavioralScore >= 60 && e.behavioralScore < 75).length, color: '#f59e0b' },
-    { label: '<60', value: employees.filter(e => e.behavioralScore < 60).length, color: '#ef4444' },
+    { label: '90–100', value: assessedBehavioral.filter(e => e.behavioralScore >= 90).length, color: '#10b981' },
+    { label: '75–89', value: assessedBehavioral.filter(e => e.behavioralScore >= 75 && e.behavioralScore < 90).length, color: '#6366f1' },
+    { label: '60–74', value: assessedBehavioral.filter(e => e.behavioralScore >= 60 && e.behavioralScore < 75).length, color: '#f59e0b' },
+    { label: '<60', value: assessedBehavioral.filter(e => e.behavioralScore < 60).length, color: '#ef4444' },
   ];
 
   const promotionReady = employees.filter(e => e.promotionReady).length;
-  const avgBehavioral = Math.round(employees.reduce((s, e) => s + e.behavioralScore, 0) / employees.length);
-  const avgExp = (employees.reduce((s, e) => s + e.yearsExperience, 0) / employees.length).toFixed(1);
+  const avgBehavioral = assessedBehavioral.length ? Math.round(assessedBehavioral.reduce((s, e) => s + e.behavioralScore, 0) / assessedBehavioral.length) : '—';
+  const avgExp = employees.length ? (employees.reduce((s, e) => s + e.yearsExperience, 0) / employees.length).toFixed(1) : '0.0';
 
   return (
     <div className="animate-fade-in page-wrapper">

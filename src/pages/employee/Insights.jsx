@@ -16,10 +16,9 @@ const InsightsPage = () => {
   const topFit = fits[0];
 
   const marketAlignment = emp.skills?.length > 4 ? 85 : 55;
-  const learningPaths = topFit.gap.map((g, i) => ({ title: `Mastering ${g} in 30 Days`, provider: 'Coursera', roi: `+$${Math.floor(4 + Math.random() * 4)},000` }));
+  const learningPaths = topFit.gap.map(skill => ({ title: `Build proficiency in ${skill}`, skill }));
   const recommendedRoles = fits.filter(f => f.score > 60 && f.role !== emp.currentRole).slice(0, 2);
 
-  const skillNetwork = topFit.gap.slice(0, 3);
 
   return (
     <div className="animate-fade-in page-wrapper">
@@ -108,11 +107,11 @@ const InsightsPage = () => {
                 <div key={i} className="p-3 rounded-lg flex justify-between items-center" style={{ border: '1px solid var(--border-color)', background: 'var(--bg-tertiary)' }}>
                   <div>
                     <div className="font-bold text-sm">{lp.title}</div>
-                    <div className="text-xs text-secondary">{lp.provider}</div>
+                    <div className="text-xs text-secondary">Suggested skill focus</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs text-success font-bold uppercase">Estimated ROI</div>
-                    <div className="font-bold text-success">{lp.roi} / yr</div>
+                    <div className="text-xs text-secondary">Skill gap</div>
+                    <div className="font-semibold">{lp.skill}</div>
                   </div>
                 </div>
               ))}
@@ -126,7 +125,7 @@ const InsightsPage = () => {
         <div className="card p-5">
           <h3 className="font-bold text-lg mb-5">Role-Fit Overview</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {fits.slice(0, 3).map(({ role, score, gap }) => (
+            {fits.slice(0, 3).map(({ role, score }) => (
               <div key={role} className="role-fit-row">
                 <div className="flex justify-between items-center mb-2 flex-wrap gap-2">
                   <span className="font-semibold text-sm">{role}</span>

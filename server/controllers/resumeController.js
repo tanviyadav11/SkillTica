@@ -62,7 +62,7 @@ export const analyzeResume = async (req, res) => {
     let parsed;
     try {
       parsed = JSON.parse(text);
-    } catch (parseError) {
+    } catch {
       console.error('Failed to parse Gemini response:', text);
       return res.status(500).json({ error: 'Invalid response format from AI. Text returned was not valid JSON.' });
     }

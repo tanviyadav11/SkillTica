@@ -84,7 +84,7 @@ const Directory = () => {
             </thead>
             <tbody>
               {filtered.map(e => {
-                const topFit = Math.max(...Object.values(e.roleFitScores || { x: 0 }));
+                const topFit = Math.max(0, ...Object.values(e.roleFitScores || {}));
                 return (
                   <tr key={e.id} className="emp-table-row" onClick={() => navigate(`/hr/employee/${e.id}`)}>
                     <td>
@@ -99,9 +99,9 @@ const Directory = () => {
                     <td><span className="badge badge-accent">{e.department}</span></td>
                     <td className="text-sm">{e.yearsExperience} yrs</td>
                     <td style={{ minWidth: 120 }}><ProgressBar pct={e.profileCompletion} showPct height={5} /></td>
-                    <td><ScoreBadge score={topFit} /></td>
+                    <td>{Object.keys(e.roleFitScores || {}).length ? <ScoreBadge score={topFit} /> : '—'}</td>
                     <td><RiskBadge level={e.riskLevel} /></td>
-                    <td className="text-sm font-semibold">{e.behavioralScore}</td>
+                    <td className="text-sm font-semibold">{e.behavioralScore ?? '—'}</td>
                     <td><button className="btn btn-secondary" style={{ padding: '0.3rem 0.75rem', fontSize: '0.8rem' }}>View →</button></td>
                   </tr>
                 );

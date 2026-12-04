@@ -17,9 +17,11 @@ export const getEmployees = (req, res) => {
     params.push(`%${skill}%`);
   }
 
-  if (minScore) {
+  if (minScore !== undefined && minScore !== '') {
+    const parsedMinScore = Number(minScore);
+    if (!Number.isFinite(parsedMinScore) || parsedMinScore < 0 || parsedMinScore > 100) return res.status(400).json({ error: 'minScore must be between 0 and 100.' });
     query += ` AND p.score >= ?`;
-    params.push(parseInt(minScore, 10));
+    params.push(parsedMinScore);
   }
 
   query += ` ORDER BY p.score DESC`;
@@ -29,7 +31,7 @@ export const getEmployees = (req, res) => {
     
     const decoded = rows.map(r => {
       ['personal', 'education', 'skills', 'experience', 'certs', 'projects', 'behavioral', 'career'].forEach(k => {
-        try { r[k] = JSON.parse(r[k]); } catch(e) {}
+        try { r[k] = JSON.parse(r[k]); } catch { /* Keep the original value when legacy JSON is malformed. */ }
       });
       return r;
     });
@@ -60,7 +62,7 @@ export const getInsights = (req, res) => {
       try { 
         let parsed = JSON.parse(r.skills);
         if (Array.isArray(parsed)) skills = parsed;
-      } catch(e) {}
+      } catch { /* Keep the original value when legacy JSON is malformed. */ }
       
       skills.forEach(skill => {
         let skillName = (typeof skill === 'string') ? skill : skill.name;
@@ -73,13 +75,11 @@ export const getInsights = (req, res) => {
     let avgCompletion = totalEmployees ? Math.round(totalCompletion / totalEmployees) : 0;
     
     let topSkillsList = Object.keys(skillCounts).sort((a, b) => skillCounts[b] - skillCounts[a]).slice(0, 3);
-    if (topSkillsList.length === 0) topSkillsList = ["React", "Python", "Communication"];
-
     res.json({
-      totalEmployees: totalEmployees || 50,
-      avgCompletion: totalEmployees ? avgCompletion : 62,
+      totalEmployees,
+      avgCompletion,
       topSkills: topSkillsList,
-      lowPerformers: totalEmployees ? lowPerformers : 10
+      lowPerformers
     });
   });
 };
@@ -106,7 +106,7 @@ export const getDashboardData = (req, res) => {
       try {
         const arr = JSON.parse(r.skills || '[]');
         arr.forEach(s => skillCount[s] = (skillCount[s] || 0) + 1);
-      } catch {}
+      } catch { /* Ignore malformed legacy skills JSON. */ }
     });
     const topSkills = Object.entries(skillCount)
       .sort((a,b)=>b[1]-a[1])
@@ -127,12 +127,15 @@ export const getDashboardData = (req, res) => {
 };
 
 export const getTeamBuilder = (req, res) => {
-  const skill = (req.query.skill || '').toLowerCase();
-  const min = parseInt(req.query.minCompletion || 0);
+  const skill = String(req.query.skill || '').trim().toLowerCase();
+  const min = req.query.minCompletion === undefined ? 0 : Number(req.query.minCompletion);
+  if (!skill) return res.status(400).json({ success: false, error: 'A skill query is required.' });
+  if (!Number.isFinite(min) || min < 0 || min > 100) return res.status(400).json({ success: false, error: 'minCompletion must be between 0 and 100.' });
 
   db.all(`
     SELECT u.id, u.name, u.email, p.skills, p.completionPct
     FROM users u JOIN profiles p ON u.id = p.userId
+    WHERE u.role = 'employee'
   `, [], (err, rows) => {
     if (err) return res.status(500).json({ success: false, error: err.message });
 

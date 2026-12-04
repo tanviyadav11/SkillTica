@@ -18,16 +18,19 @@ router.post('/score', scoreProfile);
 // POST /api/profile/coach (AI Career Coach)
 router.post('/coach', getCareerCoachAdvice);
 
-// GET /api/profile/:userId
-router.get('/:userId', getProfile);
+// Employees can access and update only their own profile; HR may read employee profiles.
+const requireOwnProfile = (req, res, next) => {
+  if (req.user?.role === 'hr' || req.user?.id === req.params.userId) return next();
+  return res.status(403).json({ error: 'You can only access your own profile.' });
+};
 
-// POST /api/profile/:userId/:section
-router.post('/:userId/:section', updateProfileSection);
+router.get('/:userId', requireOwnProfile, getProfile);
+router.post('/:userId/:section', requireOwnProfile, updateProfileSection);
 
 // AI Analysis Routes
-router.get('/ai/skill-gap/:userId', getSkillGap);
-router.get('/ai/promotion/:userId', getPromotionReadiness);
-router.get('/ai/fit/:userId', getRoleFit);
-router.get('/ai/role-fit/:userId', getRoleFitDetails);
+router.get('/ai/skill-gap/:userId', requireOwnProfile, getSkillGap);
+router.get('/ai/promotion/:userId', requireOwnProfile, getPromotionReadiness);
+router.get('/ai/fit/:userId', requireOwnProfile, getRoleFit);
+router.get('/ai/role-fit/:userId', requireOwnProfile, getRoleFitDetails);
 
 export default router;
