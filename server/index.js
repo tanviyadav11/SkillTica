@@ -12,6 +12,9 @@ import supportRoutes from './routes/supportRoutes.js';
 import { authenticateToken, authorizeRole } from './middleware/auth.js';
 
 const app = express();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const frontendPath = path.resolve(__dirname, '../dist');
 const PORT = Number(process.env.PORT) || 3001;
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
   .split(',').map(origin => origin.trim()).filter(Boolean);
@@ -35,7 +38,11 @@ app.use('/api/admin', authenticateToken, authorizeRole('hr'), adminRoutes);
 app.use('/api', authenticateToken, resumeRoutes);
 app.use('/api/notifications', authenticateToken, notificationRoutes);
 app.use('/api/support', authenticateToken, supportRoutes);
-app.get('/', (_req, res) => res.json({ status: 'SkillTica API is running' }));
+app.use(express.static(frontendPath));
+
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(frontendPath, 'index.html'));
+});
 
 app.use((err, _req, res, next) => {
   if (res.headersSent) return next(err);
