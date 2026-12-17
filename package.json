@@ -1,10 +1,4 @@
-"scripts": {
-  "dev": "vite",
-  "build": "vite build",
-  "start": "node server/index.js",
-  "lint": "eslint .",
-  "preview": "vite preview"
-}
+
 {
   "name": "stilltica",
   "private": true,
@@ -13,11 +7,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "start": "node server/index.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "server": "node server/index.js",
-    "server:dev": "node --watch server/index.js",
-    "start": "node server/index.js"
+    "server:dev": "node --watch server/index.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
