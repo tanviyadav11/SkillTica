@@ -40,9 +40,13 @@ app.use('/api/notifications', authenticateToken, notificationRoutes);
 app.use('/api/support', authenticateToken, supportRoutes);
 app.use(express.static(frontendPath));
 
-app.get('/', (_req, res) => {
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API route not found' });
+  }
+
   res.sendFile(path.join(frontendPath, 'index.html'));
-});
+});;
 
 app.use((err, _req, res, next) => {
   if (res.headersSent) return next(err);
